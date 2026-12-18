@@ -354,6 +354,8 @@ function EventDropdown({
               >
                 <EventImage
                   src={event.cover_url}
+                  srcset={event.cover_srcset}
+                  sizes="40px"
                   alt=""
                   width={64}
                   height={64}

@@ -24,6 +24,8 @@ export type EventListResource = {
   /** Full public path for the request's language (`/en_ua/events/rock/x`) — the link. */
   url: string | null;
   cover_url: string | null;
+  /** `"<url> 160w, <url> 400w, …"` of the resized variants, or null — use as `<img srcset>`. */
+  cover_srcset: string | null;
   primary_tag: Tag | null;
 };
 
@@ -72,7 +74,9 @@ export type EventResource = {
   /** Full public path for the request's language (`/en_ua/events/rock/x`) — the link. */
   url: string | null;
   cover_url: string | null;
-  gallery_urls: string[];
+  cover_srcset: string | null;
+  /** Ordered; `url` is the original (the `src`), `srcset` its resized variants. */
+  gallery_urls: { url: string; srcset: string | null }[];
   /** Null when the event's address was never geocoded in the admin — detail endpoint only, not on the list resource. */
   lat: number | null;
   lng: number | null;
@@ -289,6 +293,7 @@ export type AccountTicketResource = {
     name: string;
     date_from: string | null;
     cover_url: string | null;
+    cover_srcset: string | null;
     canonical_url: string | null;
     url: string | null;
   };

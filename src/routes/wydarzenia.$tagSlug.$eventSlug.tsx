@@ -265,6 +265,8 @@ function EventDetail() {
           <div className="grid gap-6 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] lg:items-start">
             <EventImage
               src={event.cover_url}
+              srcset={event.cover_srcset}
+              sizes="(min-width: 1024px) 18rem, (min-width: 416px) 24rem, 100vw"
               alt={`${event.name} — ${t("plakat wydarzenia")}`}
               width={1080}
               height={1440}

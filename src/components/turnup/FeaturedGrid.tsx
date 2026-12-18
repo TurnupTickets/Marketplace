@@ -4,6 +4,12 @@ import { t } from "@/lib/i18n";
 
 const TILE_RADIUS = "rounded-[10px]";
 
+// Rendered tile widths for `<img sizes>`: one group spans the row on mobile
+// and half of it (max 1600px page) from md; the big tile is 2/3 of a group,
+// the small ones 1/3.
+const BIG_SIZES = "(min-width: 1600px) 520px, (min-width: 768px) 33vw, 66vw";
+const SMALL_SIZES = "(min-width: 1600px) 260px, (min-width: 768px) 17vw, 33vw";
+
 function FeaturedGroup({
   big,
   small1,
@@ -23,11 +29,26 @@ function FeaturedGroup({
         event={big}
         priority={priority}
         rounded={TILE_RADIUS}
+        sizes={BIG_SIZES}
         className="aspect-[3/4] w-2/3"
       />
       <div className="flex w-1/3 flex-col gap-3 md:gap-4">
-        {small1 && <EventCard event={small1} rounded={TILE_RADIUS} className="min-h-0 flex-1" />}
-        {small2 && <EventCard event={small2} rounded={TILE_RADIUS} className="min-h-0 flex-1" />}
+        {small1 && (
+          <EventCard
+            event={small1}
+            rounded={TILE_RADIUS}
+            sizes={SMALL_SIZES}
+            className="min-h-0 flex-1"
+          />
+        )}
+        {small2 && (
+          <EventCard
+            event={small2}
+            rounded={TILE_RADIUS}
+            sizes={SMALL_SIZES}
+            className="min-h-0 flex-1"
+          />
+        )}
       </div>
     </div>
   );

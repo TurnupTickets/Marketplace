@@ -10,18 +10,23 @@ export function EventCard({
   priority = false,
   style,
   rounded = "rounded-2xl",
+  sizes = "(min-width: 768px) 18rem, 46vw",
 }: {
   event: EventListResource;
   className?: string;
   priority?: boolean;
   style?: CSSProperties;
   rounded?: string;
+  /** Rendered width of the card for `<img sizes>` — each layout passes its own. */
+  sizes?: string;
 }) {
   const path = parseEventPath(event.url);
 
   const image = (
     <EventImage
       src={event.cover_url}
+      srcset={event.cover_srcset}
+      sizes={sizes}
       alt={`${event.name} — ${event.city}`}
       width={1080}
       height={1440}

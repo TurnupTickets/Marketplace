@@ -26,6 +26,7 @@ export function SectionRow({ slider }: { slider: HomepageTagSlider }) {
             <EventCard
               key={event.id}
               event={event}
+              sizes="(min-width: 768px) 18rem, 46vw"
               className="aspect-[3/4] w-[46vw] shrink-0 snap-start md:w-[18rem]"
             />
           ))}

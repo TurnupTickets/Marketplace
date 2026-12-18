@@ -105,6 +105,8 @@ export function SearchModal({ open, onClose }: { open: boolean; onClose: () => v
                     >
                       <EventImage
                         src={event.cover_url}
+                        srcset={event.cover_srcset}
+                        sizes="56px"
                         alt={event.name}
                         width={96}
                         height={96}

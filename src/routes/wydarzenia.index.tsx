@@ -128,6 +128,8 @@ function EventListCard({ event }: { event: EventListResource }) {
     >
       <EventImage
         src={event.cover_url}
+        srcset={event.cover_srcset}
+        sizes="(min-width: 1600px) 400px, (min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
         alt={`${event.name} — ${event.city}`}
         width={1080}
         height={1440}

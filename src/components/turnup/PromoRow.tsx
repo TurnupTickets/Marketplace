@@ -40,6 +40,8 @@ export function PromoRow({
               <EventImage
                 key={event.id}
                 src={event.cover_url}
+                srcset={event.cover_srcset}
+                sizes="(min-width: 768px) 56px, 32px"
                 alt={event.name}
                 width={1024}
                 height={1024}
