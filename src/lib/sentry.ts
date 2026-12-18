@@ -174,6 +174,16 @@ export function initSentry(router: unknown): void {
       // The logger records its own breadcrumbs; console ones would duplicate them.
       breadcrumb.category === "console" ? null : scrubBreadcrumb(breadcrumb),
   });
+
+  // Deterministic reporting check for non-production envs: run
+  // `__turnupSentryTest()` in devtools. (A plain `throw` typed into the
+  // console has no stack frame from our origin, so allowUrls drops it.)
+  if (ENVIRONMENT !== "production") {
+    (window as unknown as Record<string, unknown>)["__turnupSentryTest"] = () => {
+      captureError(new Error("sentry smoke test"), { trigger: "__turnupSentryTest" });
+      return "sent — check Sentry issues";
+    };
+  }
 }
 
 /** Correlate issues by account id only (no email — see plan's PII decision). */
