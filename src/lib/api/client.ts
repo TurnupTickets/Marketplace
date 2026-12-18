@@ -10,6 +10,7 @@
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequestHeader, getRequestUrl } from "@tanstack/react-start/server";
 import { getRequestLocaleCode } from "@/lib/locale-runtime";
+import { logger } from "@/lib/logger";
 
 const API_ORIGIN = import.meta.env["VITE_API_URL"] ?? "";
 export const API_ENABLED = API_ORIGIN.length > 0;
@@ -174,13 +175,25 @@ async function request<T>(
     if (xsrfToken) headers["X-XSRF-TOKEN"] = xsrfToken;
   }
 
-  const response = await fetch(url.toString(), {
-    method,
-    signal: signal ?? null,
-    credentials: "include",
-    headers,
-    ...(body ? { body: JSON.stringify(body) } : {}),
-  });
+  // Path only (no query string): queries can carry search terms / tokens.
+  const logContext = { method, path: `${prefix}${path}` };
+
+  let response: Response;
+  try {
+    response = await fetch(url.toString(), {
+      method,
+      signal: signal ?? null,
+      credentials: "include",
+      headers,
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+  } catch (error) {
+    // AbortError is filtered as expected; an offline visitor is not a bug.
+    const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+    if (offline) logger.warn("api", "network error (offline)", logContext);
+    else logger.error("api", "network error", error, logContext);
+    throw error;
+  }
 
   if (!response.ok) {
     let payload: unknown = null;
@@ -197,7 +210,20 @@ async function request<T>(
     ]
       .filter(Boolean)
       .join(" ");
-    throw new ApiError(response.status, `Request failed: ${response.status}`, payload, detail);
+    const error = new ApiError(
+      response.status,
+      `Request failed: ${response.status}`,
+      payload,
+      detail,
+    );
+    // Every failure leaves a breadcrumb; 5xx (and 419 CSRF) become issues.
+    // 4xx payloads are not logged: validation errors echo user input.
+    logger.failure("api", "request failed", error, {
+      ...logContext,
+      cfRay: response.headers.get("cf-ray") ?? undefined,
+      ...(response.status >= 500 ? { detail } : {}),
+    });
+    throw error;
   }
 
   if (response.status === 204) return undefined as T;

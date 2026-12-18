@@ -16,10 +16,20 @@ import {
   listEvents,
   lookupRedirect,
 } from "./endpoints";
+import { setSentryUser } from "@/lib/sentry";
 
 export const homepageQuery = () => queryOptions({ queryKey: ["homepage"], queryFn: getHomepage });
 
-export const currentUserQuery = () => queryOptions({ queryKey: ["me"], queryFn: getCurrentUser });
+export const currentUserQuery = () =>
+  queryOptions({
+    queryKey: ["me"],
+    queryFn: async () => {
+      const user = await getCurrentUser();
+      // Account id only — never email (PII decision, sentry-frontend plan).
+      setSentryUser(user?.id ?? null);
+      return user;
+    },
+  });
 
 export const eventsPageQuery = (page: number, search = "", tag = "") =>
   queryOptions({

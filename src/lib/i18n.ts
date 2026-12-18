@@ -9,6 +9,7 @@ import {
 } from "@/lib/i18n-store";
 import { bcp47For } from "@/lib/locale";
 import { getActiveLanguage, getLanguagesCache } from "@/lib/locale-runtime";
+import { logger } from "@/lib/logger";
 
 export { STOREFRONT_GROUP } from "@/lib/i18n-store";
 
@@ -118,12 +119,18 @@ export async function loadTranslations(
 
   if (store.get(locale)) {
     if (!store.isFresh(locale, TRANSLATIONS_TTL_MS)) {
-      fetchInto(locale).catch((error) => console.error("[i18n] refresh failed", locale, error));
+      // Stale strings stay on screen: degraded, not broken.
+      fetchInto(locale).catch((error) =>
+        logger.warn("i18n", "refresh failed", { locale, error: String(error) }),
+      );
     }
     return;
   }
 
-  await fetchInto(locale).catch((error) => console.error("[i18n] load failed", locale, error));
+  // Falls back to the Polish keys — degraded, not broken.
+  await fetchInto(locale).catch((error) =>
+    logger.warn("i18n", "load failed", { locale, error: String(error) }),
+  );
 }
 
 /** Translation of `key` (its Polish source text) in `lang`; the key itself when missing. */
@@ -157,7 +164,11 @@ export function getActiveTranslationsSnapshot(): StoredTranslations | null {
  */
 async function bootClientTranslations(): Promise<void> {
   if (getLanguagesCache().length === 0) {
-    await getLanguages().catch((error) => console.error("[i18n] languages failed", error));
+    // Breaks locale routing for prefixed URLs: an issue (5xx/network are
+    // already reported by the API client; this adds the boot context).
+    await getLanguages().catch((error) =>
+      logger.error("i18n", "languages failed on client boot", error),
+    );
   }
   const lang = getActiveLanguage();
   // The prerendered shell's <html lang> is the default language's.

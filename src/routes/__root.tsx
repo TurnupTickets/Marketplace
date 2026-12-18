@@ -113,7 +113,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   // request / client boot, so every later API call (seo-settings below,
   // page loaders) already carries the right X-Localization.
   beforeLoad: async ({ context, location }) => {
-    const languages = await context.queryClient.ensureQueryData(languagesQuery()).catch(() => null);
+    const languages = await context.queryClient
+      .ensureQueryData(languagesQuery())
+      .catch((error: unknown) => {
+        logger.failure("bootstrap", "languages unavailable", error);
+        return null;
+      });
     // Static UI strings for every route's render and head(). Cached
     // (memory / localStorage, src/lib/i18n.ts), so client navigations
     // don't refetch; never rejects — strings fall back to Polish keys.
@@ -150,7 +155,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     // alongside the translations promise started in beforeLoad instead of
     // after it, removing one serial round-trip from the critical path.
     const [seo] = await Promise.all([
-      context.queryClient.ensureQueryData(seoSettingsQuery()).catch(() => null),
+      context.queryClient.ensureQueryData(seoSettingsQuery()).catch((error: unknown) => {
+        logger.failure("bootstrap", "seo-settings unavailable", error);
+        return null;
+      }),
       context.translationsPromise,
     ]);
     // Shipped to the client with the SSR payload: the browser's query cache

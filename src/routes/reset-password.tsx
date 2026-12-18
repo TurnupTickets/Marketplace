@@ -7,6 +7,7 @@ import { PageShell } from "@/components/turnup/PageShell";
 import { ApiError } from "@/lib/api/client";
 import { resetPassword } from "@/lib/api/endpoints";
 import { t } from "@/lib/i18n";
+import { logger } from "@/lib/logger";
 
 const searchSchema = z.object({
   token: fallback(z.string(), "").default(""),
@@ -80,8 +81,10 @@ function ResetForm({ token, email }: { token: string; email: string }) {
     setLoading(true);
     try {
       await resetPassword({ email, token, password: parsed.data });
+      logger.info("auth", "password reset ok");
       setDone(true);
     } catch (err) {
+      logger.failure("auth", "password reset failed", err);
       // The API returns the same 422 { error: { code: "invalid_or_expired_token" } }
       // for every failure cause (wrong/expired token, unknown email) — one
       // fixed message, no attempt to distinguish which.

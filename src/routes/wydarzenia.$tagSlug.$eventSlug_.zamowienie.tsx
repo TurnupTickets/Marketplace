@@ -18,10 +18,11 @@ import {
 } from "@/components/ui/command";
 import { eventDetailQuery } from "@/lib/api/queries";
 import { createOrder, quoteCart } from "@/lib/api/endpoints";
-import { getDomainErrorMessage, getFieldErrors } from "@/lib/api/client";
+import { getDomainErrorCode, getDomainErrorMessage, getFieldErrors } from "@/lib/api/client";
 import { dialCodes } from "@/lib/dial-codes";
 import type { CreateOrderRequest, SeatSelection, TicketSelection } from "@/lib/api/types";
 import { t } from "@/lib/i18n";
+import { logger } from "@/lib/logger";
 
 const cartSearchSchema = z.object({
   tickets: fallback(z.record(z.string(), z.number()), {}).default({}),
@@ -128,12 +129,32 @@ function OrderForm() {
   const mutation = useMutation({
     mutationFn: (input: CreateOrderRequest) => createOrder(event.id, input),
     onSuccess: (result) => {
+      const gatewayHost = paymentHost(result.payment_url);
+      if (!gatewayHost) {
+        // Still redirect (the backend owns this URL), but flag the contract break.
+        logger.error("checkout", "payment_url is not an absolute http(s) URL", undefined, {
+          eventId: event.id,
+          orderId: result.order_id,
+        });
+      } else {
+        logger.info("checkout", "redirect to payment", {
+          eventId: event.id,
+          orderId: result.order_id,
+          gatewayHost,
+        });
+      }
       // The guide is explicit: `payment_url` is where the buyer goes next —
       // not an internal confirmation route. The confirmation page is
       // reached from the gateway's own return URL instead (Phase 6.2).
       window.location.href = result.payment_url;
     },
     onError: (err) => {
+      // Validation / domain errors (sold out, seats taken...) are expected:
+      // warn with their code. 5xx / network / unknown shapes are issues.
+      logger.failure("checkout", "order failed", err, {
+        eventId: event.id,
+        errorCode: getDomainErrorCode(err) ?? undefined,
+      });
       const serverFieldErrors = getFieldErrors(err);
       if (serverFieldErrors) {
         setFieldErrors((prev) => ({ ...prev, ...serverFieldErrors }));
@@ -197,6 +218,12 @@ function OrderForm() {
     if (!buyerParsed.success) return;
 
     setFieldErrors({});
+    logger.info("checkout", "order submit", {
+      eventId: event.id,
+      ticketTypes: Object.keys(tickets).length,
+      seats: seats ? Object.keys(seats).length : 0,
+      delivery: needsShippingAddress,
+    });
     mutation.mutate({
       tickets,
       seats,
@@ -517,4 +544,15 @@ function Consent({
       {error && <p className="pl-7 text-xs font-semibold text-destructive">{error}</p>}
     </div>
   );
+}
+
+/** Host of an absolute http(s) URL, or null (missing / relative / other scheme). */
+function paymentHost(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.host : null;
+  } catch {
+    return null;
+  }
 }

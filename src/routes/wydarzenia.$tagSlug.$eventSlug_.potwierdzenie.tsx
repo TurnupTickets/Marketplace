@@ -1,5 +1,6 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { zodValidator, fallback } from "@tanstack/zod-adapter";
 import { Check, Clock, XCircle } from "lucide-react";
 import { z } from "zod";
@@ -7,6 +8,7 @@ import { PageShell } from "@/components/turnup/PageShell";
 import { getOrderStatus } from "@/lib/api/endpoints";
 import type { PaymentStatus } from "@/lib/api/types";
 import { t } from "@/lib/i18n";
+import { logger } from "@/lib/logger";
 
 const searchSchema = z.object({
   code: fallback(z.string(), "").default(""),
@@ -60,11 +62,28 @@ function Confirmation() {
   const { tagSlug, eventSlug } = Route.useParams();
   const { code } = Route.useSearch();
 
-  const { data: order, isLoading } = useQuery({
+  const {
+    data: order,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: ["order-status", code],
     queryFn: () => getOrderStatus(code),
     refetchInterval: (query) => (query.state.data?.status === 0 ? 3000 : false),
   });
+
+  const status = order?.status;
+  useEffect(() => {
+    // Once per status (polling refetches every 3 s while pending).
+    if (status === undefined) return;
+    if (status in STATUS_COPY) logger.info("checkout", "confirmation status", { status });
+    else logger.error("checkout", "unknown payment status", undefined, { status });
+  }, [status]);
+  useEffect(() => {
+    // 5xx / network are already reported by the API client; this ties the
+    // failure to the confirmation step in the breadcrumb trail.
+    if (error) logger.failure("checkout", "confirmation status lookup failed", error);
+  }, [error]);
 
   const copy = order ? STATUS_COPY[order.status] : null;
 

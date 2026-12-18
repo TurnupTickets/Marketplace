@@ -3,6 +3,7 @@ import type { QuoteResult } from "@/lib/api/types";
 import { formatPrice } from "@/lib/format-price";
 import { buildPriceLines, discountEffect, type PriceLine } from "@/lib/price-breakdown";
 import { t } from "@/lib/i18n";
+import { logger } from "@/lib/logger";
 
 /**
  * Line-by-line "what makes up the final price" — every amount and the
@@ -29,7 +30,8 @@ export function PriceBreakdown({
   const partsSum = inconsistent?.partsSum;
   useEffect(() => {
     if (partsSum !== undefined) {
-      console.warn(`[PriceBreakdown] quote parts sum to ${partsSum} but total is ${total}`);
+      // A money inconsistency from the backend quote: worth an issue.
+      logger.error("price", "quote parts do not sum to total", undefined, { partsSum, total });
     }
   }, [partsSum, total]);
 

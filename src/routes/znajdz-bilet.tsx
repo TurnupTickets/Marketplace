@@ -11,6 +11,7 @@ import { ApiError } from "@/lib/api/client";
 import { formatEventDate } from "@/lib/format-event-date";
 import { TICKET_STATUS, type EventListResource, type OrderDetailResource } from "@/lib/api/types";
 import { t } from "@/lib/i18n";
+import { logger } from "@/lib/logger";
 
 export const Route = createFileRoute("/znajdz-bilet")({
   head: () => ({
@@ -103,8 +104,10 @@ function FindTicketPage() {
       const res = await lookupTicket({ event_id: event.id, order_number: parsed.data });
       setOrderNumber(parsed.data);
       setPhoneHint(res.phone_hint ?? null);
+      logger.info("ticket-lookup", "order lookup ok", { eventId: event.id });
       setStep(2);
     } catch (err) {
+      logger.failure("ticket-lookup", "order lookup failed", err, { eventId: event.id });
       // The lookup endpoint always 200s (never reveals whether the order
       // exists — see the guide) except for the 429 rate-limit, which needs
       // its own copy so the user doesn't just retry into the same wall.
@@ -132,8 +135,10 @@ function FindTicketPage() {
         code: parsed.data,
       });
       setOrder(res);
+      logger.info("ticket-lookup", "sms code verified", { eventId: event.id });
       setStep(3);
     } catch (err) {
+      logger.failure("ticket-lookup", "sms code verification failed", err, { eventId: event.id });
       if (err instanceof ApiError && err.status === 429) {
         setError(t("Zbyt wiele prób. Spróbuj ponownie za kilka minut."));
       } else {

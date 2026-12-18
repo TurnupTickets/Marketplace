@@ -15,6 +15,8 @@ import {
   type UserResource,
 } from "@/lib/api/types";
 import { t } from "@/lib/i18n";
+import { logger } from "@/lib/logger";
+import { setSentryUser } from "@/lib/sentry";
 
 export const Route = createFileRoute("/profil")({
   head: () => ({
@@ -72,6 +74,8 @@ function ProfilePage() {
 
   async function handleLogout() {
     await logout();
+    logger.info("auth", "logout");
+    setSentryUser(null);
     await queryClient.invalidateQueries({ queryKey: ["me"] });
     await navigate({ to: "/logowanie" });
   }
@@ -245,11 +249,13 @@ function ProfileEditForm({
   const mutation = useMutation({
     mutationFn: (input: UpdateProfileRequest) => updateProfile(input),
     onSuccess: async () => {
+      logger.info("account", "profile updated");
       setFieldErrors({});
       setSaved(true);
       await queryClient.invalidateQueries({ queryKey: ["me"] });
     },
     onError: (err) => {
+      logger.failure("account", "profile update failed", err);
       setSaved(false);
       const serverFieldErrors = getFieldErrors(err);
       setFieldErrors(serverFieldErrors ?? {});
@@ -334,6 +340,7 @@ function PasswordChangeForm() {
   const mutation = useMutation({
     mutationFn: (input: ChangePasswordRequest) => changePassword(input),
     onSuccess: () => {
+      logger.info("account", "password changed");
       setFieldErrors({});
       setFormError(null);
       setSuccess(true);
@@ -341,6 +348,7 @@ function PasswordChangeForm() {
       setNewPassword("");
     },
     onError: (err) => {
+      logger.failure("account", "password change failed", err);
       setSuccess(false);
       // `current_password`-wrong is a 422 but not the standard
       // `{ message, errors }` shape — it's `{ error: { code } }` — so

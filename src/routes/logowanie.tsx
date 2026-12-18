@@ -8,6 +8,7 @@ import { ApiError } from "@/lib/api/client";
 import { login, register } from "@/lib/api/endpoints";
 import { currentUserQuery } from "@/lib/api/queries";
 import { t } from "@/lib/i18n";
+import { logger } from "@/lib/logger";
 
 export const Route = createFileRoute("/logowanie")({
   head: () => ({
@@ -176,9 +177,11 @@ function LoginForm() {
     setLoading(true);
     try {
       await login(parsed.data);
+      logger.info("auth", "login ok");
       await queryClient.invalidateQueries({ queryKey: ["me"] });
       await navigate({ to: "/profil" });
     } catch (err) {
+      logger.failure("auth", "login failed", err);
       setError(
         isInvalidCredentials(err)
           ? t("Nieprawidłowy e-mail lub hasło.")

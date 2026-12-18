@@ -24,7 +24,23 @@ export type Logger = {
   warn(scope: string, message: string, context?: LogContext): void;
   /** `error` is the thrown value (Error, ApiError, ...) if there is one. */
   error(scope: string, message: string, error?: unknown, context?: LogContext): void;
+  /**
+   * A caught failure of unknown kind: expected ones (4xx ApiError, abort) are
+   * a `warn` carrying `status`/`code`; anything else is an `error`.
+   */
+  failure(scope: string, message: string, error: unknown, context?: LogContext): void;
 };
+
+/** `status` and backend `error.code` of an ApiError-shaped value (duck-typed). */
+export function apiErrorInfo(error: unknown): { status?: number; code?: string } {
+  if (typeof error !== "object" || error === null) return {};
+  const { status, payload } = error as { status?: unknown; payload?: unknown };
+  const code = (payload as { error?: { code?: unknown } } | null | undefined)?.error?.code;
+  return {
+    ...(typeof status === "number" ? { status } : {}),
+    ...(typeof code === "string" ? { code } : {}),
+  };
+}
 
 export function createLogger({ dev }: { dev: boolean }): Logger {
   function print(level: ConsoleLevel, scope: string, message: string, ...rest: unknown[]) {
@@ -47,7 +63,7 @@ export function createLogger({ dev }: { dev: boolean }): Logger {
     });
   }
 
-  return {
+  const logger: Logger = {
     debug(scope, message, context) {
       print("debug", scope, message, context);
     },
@@ -65,13 +81,21 @@ export function createLogger({ dev }: { dev: boolean }): Logger {
         breadcrumb("error", scope, message, context);
         return;
       }
+      // An error the API client already reported is skipped by the SDK
+      // (it marks captured exceptions), so call sites may log it again.
       captureError(error ?? new Error(`[${scope}] ${message}`), {
         scope,
         message,
         ...context,
       });
     },
+    failure(scope, message, error, context) {
+      const details = { ...apiErrorInfo(error), ...context };
+      if (shouldReport(error)) logger.error(scope, message, error, details);
+      else logger.warn(scope, message, details);
+    },
   };
+  return logger;
 }
 
 export const logger = createLogger({ dev: import.meta.env.DEV });

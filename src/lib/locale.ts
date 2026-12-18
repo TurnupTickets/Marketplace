@@ -1,4 +1,5 @@
 import type { LanguageResource } from "@/lib/api/types";
+import { logger } from "@/lib/logger";
 
 /**
  * Storefront language resolution — pure functions only (no window, no
@@ -91,7 +92,10 @@ export function eventsSegmentFor(lang: LanguageResource | null | undefined): str
   const value = lang.events_path_segment;
   if (typeof value === "string" && SEGMENT_SHAPE.test(value)) return value;
   // Backend contract violation: `events_path_segment` is required.
-  console.error(`[locale] language ${lang.code} has an invalid events_path_segment`, value);
+  logger.error("locale", "invalid events_path_segment", undefined, {
+    language: lang.code,
+    value: String(value),
+  });
   return INTERNAL_EVENTS_SEGMENT;
 }
 
