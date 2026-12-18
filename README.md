@@ -22,6 +22,24 @@ are three siblings off that origin, not nested under one shared prefix
 (`src/lib/api/client.ts` derives all three from it). Leave it unset to run
 against the built-in mock data instead of a real backend.
 
+## Error monitoring (Sentry)
+
+Browser-only Sentry (`src/lib/sentry.ts`); app code logs through
+`src/lib/logger.ts`. Only real errors become issues (5xx, network, crashes) —
+expected 4xx API responses are breadcrumbs. See `.env.example` for every var.
+
+- Runtime: `VITE_SENTRY_ENVIRONMENT` and `VITE_SENTRY_TRACES_SAMPLE_RATE`
+  live in `.env.beta` / `.env.production`. `VITE_SENTRY_DSN` is **not** in
+  git: set it in Cloudflare → Worker → Settings → **Build** → Variables and
+  secrets (not the runtime "Variables and Secrets" — `vite build` can't see
+  those). Empty DSN = Sentry off.
+- Source maps: `SENTRY_AUTH_TOKEN` (secret), `SENTRY_ORG`, `SENTRY_PROJECT`
+  as Workers Builds build variables. The build uploads hidden maps, tags
+  the release with the commit SHA and deletes the maps from `dist`. No
+  token → no upload, no maps, build still passes.
+- Local testing: put the DSN in `.env.local` (gitignored); it is off by
+  default.
+
 ## Built with
 
 - TanStack Start

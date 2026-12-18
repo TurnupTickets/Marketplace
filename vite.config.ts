@@ -1,4 +1,7 @@
+import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+
+import { sentryVitePlugin } from "@sentry/vite-plugin";
 
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
@@ -14,6 +17,19 @@ import tsConfigPaths from "vite-tsconfig-paths";
 // `vite dev` is unaffected (always the SSR dev server, as before).
 const isSsrBuild = process.env["SSR_BUILD"] === "true";
 
+/** Sentry release: Workers Builds' commit, else the local checkout's HEAD. */
+function sentryRelease(): string | undefined {
+  const ci = process.env["WORKERS_CI_COMMIT_SHA"];
+  if (ci) return ci;
+  try {
+    return execSync("git rev-parse HEAD", { stdio: ["ignore", "pipe", "ignore"] })
+      .toString()
+      .trim();
+  } catch {
+    return undefined;
+  }
+}
+
 export default defineConfig(({ command, mode }) => {
   const isDevBuild = command === "build" && mode === "development";
   const isStaticBuild = command === "build" && !isSsrBuild;
@@ -26,6 +42,18 @@ export default defineConfig(({ command, mode }) => {
       JSON.stringify(value),
     ]),
   );
+
+  // Sentry source map upload (static build only). SENTRY_* are build-time
+  // secrets/config from Workers Builds' build variables (or a local
+  // process env) — loaded separately and NEVER added to envDefine, so the
+  // auth token can't reach the bundle. No token → plain build, no maps.
+  const sentryEnv = loadEnv(mode, process.cwd(), "SENTRY_");
+  const sentryAuthToken = sentryEnv["SENTRY_AUTH_TOKEN"];
+  const uploadSourcemaps = isStaticBuild && Boolean(sentryAuthToken);
+  const releaseName = uploadSourcemaps ? sentryRelease() : undefined;
+  if (isStaticBuild && !uploadSourcemaps) {
+    console.warn("Sentry sourcemap upload skipped: SENTRY_AUTH_TOKEN not set");
+  }
 
   const plugins: PluginOption[] = [
     tailwindcss(),
@@ -56,6 +84,24 @@ export default defineConfig(({ command, mode }) => {
     // SSR server build (Cloudflare module Worker); skipped for the static build.
     ...(command === "build" && isSsrBuild ? [nitro({ defaultPreset: "cloudflare-module" })] : []),
     viteReact(),
+    // Last: needs the final chunks. Maps are "hidden" (no sourceMappingURL
+    // comment) and deleted after upload, so none are served publicly.
+    ...(uploadSourcemaps
+      ? sentryVitePlugin({
+          // exactOptionalPropertyTypes: only pass keys that are set.
+          ...(sentryAuthToken ? { authToken: sentryAuthToken } : {}),
+          ...(sentryEnv["SENTRY_ORG"] ? { org: sentryEnv["SENTRY_ORG"] } : {}),
+          ...(sentryEnv["SENTRY_PROJECT"] ? { project: sentryEnv["SENTRY_PROJECT"] } : {}),
+          ...(sentryEnv["SENTRY_URL"] ? { url: sentryEnv["SENTRY_URL"] } : {}),
+          release: releaseName ? { name: releaseName } : {},
+          sourcemaps: {
+            assets: "./dist/client/**",
+            // Remove every map after upload (also when the upload fails).
+            delete: true,
+          },
+          telemetry: false,
+        })
+      : []),
   ];
 
   const config: UserConfig = {
@@ -84,6 +130,7 @@ export default defineConfig(({ command, mode }) => {
     },
     server: { host: "::", port: 8080 },
     plugins,
+    ...(uploadSourcemaps ? { build: { sourcemap: "hidden" as const } } : {}),
   };
   if (isDevBuild) {
     // `vite build --mode development` (npm run build:dev): unminified-ish
