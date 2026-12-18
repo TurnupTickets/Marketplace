@@ -7,7 +7,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { type ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 
 import appCss from "../styles.css?url";
 import { languagesQuery, seoSettingsQuery } from "../lib/api/queries";
@@ -28,6 +28,7 @@ import {
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { NOT_FOUND_MARKER_HEADER } from "../lib/not-found-marker";
+import { logger } from "../lib/logger";
 
 /**
  * HTTP 404 for the SSR response; no-op in the browser. The router computes
@@ -70,7 +71,9 @@ function NotFoundComponent() {
 }
 
 function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
-  console.error(error);
+  useEffect(() => {
+    logger.error("router", "route error boundary", error);
+  }, [error]);
   const router = useRouter();
 
   return (

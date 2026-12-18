@@ -8,6 +8,7 @@ import {
   withLocalePrefix,
 } from "./lib/locale";
 import { getActiveEventsSegment, getActivePathPrefix } from "./lib/locale-runtime";
+import { initSentry } from "./lib/sentry";
 
 export const getRouter = () => {
   const queryClient = new QueryClient();
@@ -44,6 +45,9 @@ export const getRouter = () => {
       },
     },
   });
+
+  // Browser-only, once; no-op without VITE_SENTRY_DSN (see src/lib/sentry.ts).
+  initSentry(router);
 
   return router;
 };
