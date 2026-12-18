@@ -14,9 +14,15 @@ import { EVENT_PLACEHOLDER_IMAGE, resolveMediaUrl } from "@/lib/api/client";
  *   finished before hydration and its `load` event was missed) is marked
  *   loaded from the ref callback, so it never sits invisible.
  * - Reduced motion: no shimmer animation, no fade (see styles.css).
+ * - `srcset` (the API's `cover_srcset`) + `sizes` (the box's rendered width)
+ *   let the browser fetch the smallest adequate variant; `src` stays the
+ *   original as the fallback. Once an image fails, srcset is dropped too —
+ *   otherwise the browser would keep picking from it over the placeholder.
  */
 export function EventImage({
   src,
+  srcset,
+  sizes,
   alt,
   width,
   height,
@@ -25,6 +31,10 @@ export function EventImage({
   imgClassName = "",
 }: {
   src: string | null | undefined;
+  /** Resized variants, e.g. `cover_srcset` from the API. */
+  srcset?: string | null;
+  /** Rendered width of the box, e.g. `"56px"` or `"(min-width: 768px) 18rem, 46vw"`. */
+  sizes?: string;
   alt: string;
   width: number;
   height: number;
@@ -58,6 +68,7 @@ export function EventImage({
       setCurrent(EVENT_PLACEHOLDER_IMAGE);
       // State may already hold the placeholder (src resolved to it but the
       // element ended up elsewhere), in which case React won't rewrite src.
+      img.removeAttribute("srcset");
       img.src = EVENT_PLACEHOLDER_IMAGE;
     }
   }, []);
@@ -74,12 +85,17 @@ export function EventImage({
     [handleError],
   );
 
+  // Only while showing the real image — never alongside the placeholder.
+  const useSrcset = Boolean(srcset) && current === resolved && current !== EVENT_PLACEHOLDER_IMAGE;
+
   return (
     <span className={`relative block overflow-hidden ${className}`}>
       {!loaded && <span aria-hidden className="event-image-shimmer absolute inset-0" />}
       <img
         ref={markIfComplete}
         src={current}
+        srcSet={useSrcset ? (srcset ?? undefined) : undefined}
+        sizes={useSrcset ? sizes : undefined}
         alt={alt}
         width={width}
         height={height}
