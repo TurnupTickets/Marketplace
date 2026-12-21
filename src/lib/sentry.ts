@@ -84,11 +84,17 @@ export function filterEvent<T extends Event>(event: T, hint?: EventHint): T | nu
 // --- PII scrubbing --------------------------------------------------------
 
 const FILTERED = "[Filtered]";
-const EMAIL_PATTERN = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
-// 9–15 digits, optionally +/space/dash separated, not glued to other word
-// chars (so hex ids like cf-ray values are left alone).
-const PHONE_PATTERN = /(?<![\w.-])\+?\d(?:[\s-]?\d){8,14}(?![\w.-])/g;
-const SENSITIVE_QUERY_PARAMS = /([?&](?:token|email|hash|signature|phone)=)[^&#\s]*/gi;
+// Bounded local part keeps the scan linear-ish on long strings without an @.
+const EMAIL_PATTERN = /[\w.+-]{1,64}@[\w-]+(?:\.[\w-]+)+/g;
+// 9–12 digits (PL 9 + country code), optionally +/space/dash separated, not
+// glued to word chars, dots, slashes or colons — so hex ids (cf-ray), path ids
+// (/orders/123456789), ms timestamps (13 digits) and times stay readable.
+const PHONE_PATTERN = /(?<![\w.:/-])\+?\d(?:[\s-]?\d){8,11}(?![\w.:/-])/g;
+// Substring match on the key, like the SDK: reset_token, access_token, buyer_email...
+const SENSITIVE_QUERY_PARAMS =
+  /([?&][\w-]*(?:token|e-?mail|phone|hash|signature)[\w-]*=)[^&#\s]*/gi;
+// Scrubbing is synchronous on the main thread; nothing we log needs more.
+const SCRUB_MAX_LENGTH = 4000;
 // Matched per snake_case segment (camelCase normalized first), so `capacity`
 // doesn't trip `city` but `phoneNumber` / `buyer_email` do.
 const SENSITIVE_KEY_SEGMENTS =
@@ -99,7 +105,8 @@ function isSensitiveKey(key: string): boolean {
   return SENSITIVE_KEY_SEGMENTS.test(key.replace(/([a-z\d])([A-Z])/g, "$1_$2").toLowerCase());
 }
 
-export function scrubString(value: string): string {
+export function scrubString(input: string): string {
+  const value = input.length > SCRUB_MAX_LENGTH ? `${input.slice(0, SCRUB_MAX_LENGTH)}…` : input;
   return value
     .replace(SENSITIVE_QUERY_PARAMS, `$1${FILTERED}`)
     .replace(EMAIL_PATTERN, FILTERED)
@@ -132,8 +139,24 @@ export function scrubEvent<T extends Event>(event: T | null): T | null {
   if (event.request?.query_string && typeof event.request.query_string === "string") {
     event.request.query_string = scrubString(`?${event.request.query_string}`).slice(1);
   }
+  // Referer may be a payment-gateway URL with buyer data in its query.
+  if (event.request?.headers) {
+    event.request.headers = scrubValue(event.request.headers) as Record<string, string>;
+  }
+  if (event.message) event.message = scrubString(event.message);
+  for (const value of event.exception?.values ?? []) {
+    if (value.value) value.value = scrubString(value.value);
+  }
   if (event.extra) event.extra = scrubValue(event.extra) as Record<string, unknown>;
   if (event.breadcrumbs) event.breadcrumbs = event.breadcrumbs.map(scrubBreadcrumb);
+  // Transactions: pageload/navigation/fetch spans carry full URLs (url.full,
+  // http.query, description) — the SDK only filters auth-style query keys.
+  const trace = event.contexts?.trace;
+  if (trace?.data) trace.data = scrubValue(trace.data) as typeof trace.data;
+  for (const span of event.spans ?? []) {
+    if (span.description) span.description = scrubString(span.description);
+    if (span.data) span.data = scrubValue(span.data) as typeof span.data;
+  }
   return event;
 }
 
@@ -170,6 +193,8 @@ export function initSentry(router: unknown): void {
       "Non-Error promise rejection captured",
     ],
     beforeSend: (event, hint) => scrubEvent(filterEvent(event, hint)),
+    // Transactions skip beforeSend; scrub their URLs too (e.g. ?email= on reset-password).
+    beforeSendTransaction: (event) => scrubEvent(event),
     beforeBreadcrumb: (breadcrumb) =>
       // The logger records its own breadcrumbs; console ones would duplicate them.
       breadcrumb.category === "console" ? null : scrubBreadcrumb(breadcrumb),

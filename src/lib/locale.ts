@@ -2,9 +2,10 @@ import type { LanguageResource } from "@/lib/api/types";
 import { logger } from "@/lib/logger";
 
 /**
- * Storefront language resolution — pure functions only (no window, no
- * request context), so router rewrite, root validation, the API client and
- * the language switcher all agree on one rule:
+ * Storefront language resolution — pure functions (no window, no request
+ * context; the only side effect is a one-time log of a bad backend value),
+ * so router rewrite, root validation, the API client and the language
+ * switcher all agree on one rule:
  *
  *   1. a language whose `domain` is the current host (and whose
  *      `path_prefix`, if set, starts the path) — the multi-domain deployment;
@@ -86,16 +87,21 @@ export function bcp47For(lang: LanguageResource | null | undefined): string {
 export const INTERNAL_EVENTS_SEGMENT = "wydarzenia";
 
 const SEGMENT_SHAPE = /^[a-z0-9-]+$/;
+/** Languages already reported — router rewrites call this on every link. */
+const reportedInvalidSegments = new Set<string>();
 
 export function eventsSegmentFor(lang: LanguageResource | null | undefined): string {
   if (!lang) return INTERNAL_EVENTS_SEGMENT;
   const value = lang.events_path_segment;
   if (typeof value === "string" && SEGMENT_SHAPE.test(value)) return value;
   // Backend contract violation: `events_path_segment` is required.
-  logger.error("locale", "invalid events_path_segment", undefined, {
-    language: lang.code,
-    value: String(value),
-  });
+  if (!reportedInvalidSegments.has(lang.code)) {
+    reportedInvalidSegments.add(lang.code);
+    logger.error("locale", "invalid events_path_segment", undefined, {
+      language: lang.code,
+      value: String(value),
+    });
+  }
   return INTERNAL_EVENTS_SEGMENT;
 }
 

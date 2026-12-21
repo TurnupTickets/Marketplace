@@ -170,11 +170,13 @@ describe("events path segment", () => {
     expect(eventsSegmentFor(null)).toBe("wydarzenia");
   });
 
-  it("reports a contract violation instead of silently translating", () => {
+  it("reports a contract violation once per language instead of silently translating", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const broken = { ...lang("ua_ua"), events_path_segment: null } as unknown as LanguageResource;
     expect(eventsSegmentFor(broken)).toBe("wydarzenia");
     expect(eventsSegmentFor(lang("ua_ua", { events_path_segment: "a/b" }))).toBe("wydarzenia");
+    expect(eventsSegmentFor(lang("de_de", { events_path_segment: "a/b" }))).toBe("wydarzenia");
+    expect(eventsSegmentFor(lang("de_de", { events_path_segment: "a/b" }))).toBe("wydarzenia");
     expect(error).toHaveBeenCalledTimes(2);
     error.mockRestore();
   });

@@ -188,7 +188,9 @@ async function request<T>(
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
   } catch (error) {
-    // AbortError is filtered as expected; an offline visitor is not a bug.
+    // Cancelled request (navigation, React Query): expected, not worth a log.
+    if ((error as { name?: unknown } | null)?.name === "AbortError") throw error;
+    // An offline visitor is not a bug.
     const offline = typeof navigator !== "undefined" && navigator.onLine === false;
     if (offline) logger.warn("api", "network error (offline)", logContext);
     else logger.error("api", "network error", error, logContext);

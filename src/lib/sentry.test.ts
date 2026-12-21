@@ -94,6 +94,31 @@ describe("scrubbing", () => {
     );
   });
 
+  it("keeps path ids, timestamps and times", () => {
+    for (const value of [
+      "/api/orders/123456789",
+      "at 1734700000000",
+      "expires 2026-12-20 10:30:00",
+    ]) {
+      expect(scrubString(value)).toBe(value);
+    }
+    expect(scrubString("tel 600700800")).toBe("tel [Filtered]");
+  });
+
+  it("matches sensitive query keys by substring", () => {
+    expect(scrubString("/x?reset_token=a&access_token=b&buyer_email=c&lang=pl")).toBe(
+      "/x?reset_token=[Filtered]&access_token=[Filtered]&buyer_email=[Filtered]&lang=pl",
+    );
+  });
+
+  it("bounds the work on very long strings", () => {
+    const long = "a".repeat(200_000);
+    const started = performance.now();
+    const result = scrubString(long);
+    expect(performance.now() - started).toBeLessThan(200);
+    expect(result.length).toBeLessThanOrEqual(4001);
+  });
+
   it("filters values under PII keys, recursively, without false positives", () => {
     expect(
       scrubValue({
@@ -119,5 +144,44 @@ describe("scrubbing", () => {
     expect(event?.extra?.["note"]).toBe("mail me at [Filtered]");
     expect(event?.breadcrumbs?.[0]?.message).toBe("user [Filtered]");
     expect(event?.breadcrumbs?.[0]?.data?.["url"]).toBe("/x?email=[Filtered]");
+  });
+
+  it("scrubs message, exception values and request headers", () => {
+    const event = scrubEvent({
+      ...errorEvent("lookup failed for a@b.pl"),
+      message: "ticket for a@b.pl",
+      request: { headers: { Referer: "https://pay.example/return?email=a@b.pl" } },
+    });
+    expect(event?.message).toBe("ticket for [Filtered]");
+    expect(event?.exception?.values?.[0]?.value).toBe("lookup failed for [Filtered]");
+    expect(event?.request?.headers?.["Referer"]).toBe(
+      "https://pay.example/return?email=[Filtered]",
+    );
+  });
+
+  it("scrubs transaction urls in the trace context and spans", () => {
+    const url = "https://m.pl/reset-password?token=t&email=a@b.pl";
+    const event = scrubEvent({
+      type: "transaction",
+      request: { url },
+      contexts: {
+        trace: { trace_id: "t", span_id: "s", data: { "url.full": url } },
+      },
+      spans: [
+        {
+          span_id: "s2",
+          trace_id: "t",
+          start_timestamp: 0,
+          description: `GET ${url}`,
+          data: { url, "http.query": "?email=a@b.pl" },
+        },
+      ],
+    } as never as ErrorEvent);
+    const scrubbed = "https://m.pl/reset-password?token=[Filtered]&email=[Filtered]";
+    expect(event?.request?.url).toBe(scrubbed);
+    expect(event?.contexts?.trace?.data?.["url.full"]).toBe(scrubbed);
+    expect(event?.spans?.[0]?.description).toBe(`GET ${scrubbed}`);
+    expect(event?.spans?.[0]?.data?.["url"]).toBe(scrubbed);
+    expect(event?.spans?.[0]?.data?.["http.query"]).toBe("?email=[Filtered]");
   });
 });

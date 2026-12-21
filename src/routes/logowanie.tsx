@@ -240,9 +240,11 @@ function RegisterForm() {
         first_name: first_name ?? null,
         last_name,
       });
+      logger.info("auth", "register ok");
       await queryClient.invalidateQueries({ queryKey: ["me"] });
       await navigate({ to: "/profil" });
-    } catch {
+    } catch (err) {
+      logger.failure("auth", "register failed", err);
       setError(t("Nie udało się utworzyć konta."));
     } finally {
       setLoading(false);
