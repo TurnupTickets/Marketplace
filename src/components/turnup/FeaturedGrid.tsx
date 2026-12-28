@@ -1,4 +1,12 @@
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel";
 import type { EventListResource } from "@/lib/api/types";
+import { toFeaturedSlides } from "@/lib/featured-slides";
 import { EventCard } from "./EventCard";
 import { t } from "@/lib/i18n";
 
@@ -54,11 +62,13 @@ function FeaturedGroup({
   );
 }
 
+const ARROW_CLASS = "z-10 bg-background/80 backdrop-blur disabled:hidden";
+
 export function FeaturedGrid({ events }: { events: EventListResource[] }) {
   // No featured events → no section at all (heading included); an orphan
   // "Wyróżnione" heading otherwise sits alone under the top bar.
   if (events.length === 0) return null;
-  const [a, b, c, d, e, f = c] = events;
+  const slides = toFeaturedSlides(events);
 
   return (
     <section className="px-4 md:px-6">
@@ -66,17 +76,26 @@ export function FeaturedGrid({ events }: { events: EventListResource[] }) {
         {t("Wyróżnione")}
       </h2>
 
-      <div className="flex flex-col gap-3 md:flex-row md:gap-4">
-        <div className="md:w-1/2">
-          <FeaturedGroup big={a} small1={b} small2={e} priority />
+      {slides.length === 1 ? (
+        <div className="md:mx-auto md:w-1/2">
+          <FeaturedGroup big={events[0]} small1={events[1]} small2={events[2]} priority />
         </div>
-
-        {c && (
-          <div className="hidden md:block md:w-1/2">
-            <FeaturedGroup big={c} small1={d} small2={f} />
-          </div>
-        )}
-      </div>
+      ) : (
+        <Carousel opts={{ loop: true, align: "start" }} aria-label={t("Wyróżnione")}>
+          {/* Spacing is slide padding, not flex `gap`: Embla would lose a gap
+              at the loop seam. */}
+          <CarouselContent className="-ml-3 touch-pan-y touch-pinch-zoom md:-ml-4">
+            {slides.map(([big, small1, small2], index) => (
+              // Index keys: the same events repeat across slides.
+              <CarouselItem key={index} className="pl-3 md:basis-1/2 md:pl-4">
+                <FeaturedGroup big={big} small1={small1} small2={small2} priority={index === 0} />
+              </CarouselItem>
+            ))}
+          </CarouselContent>
+          <CarouselPrevious className={`left-2 ${ARROW_CLASS}`} aria-label={t("Poprzednia")} />
+          <CarouselNext className={`right-2 ${ARROW_CLASS}`} aria-label={t("Następna")} />
+        </Carousel>
+      )}
     </section>
   );
 }
