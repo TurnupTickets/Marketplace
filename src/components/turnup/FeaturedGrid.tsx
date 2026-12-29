@@ -72,7 +72,7 @@ export function FeaturedGrid({ events }: { events: EventListResource[] }) {
 
   return (
     <section className="px-4 md:px-6">
-      <h2 className="mb-3 text-center font-display text-sm font-bold uppercase tracking-[0.18em]">
+      <h2 className="mb-4 text-center font-featured text-2xl font-bold uppercase tracking-[0.04em] md:mb-6 md:text-4xl">
         {t("Wyróżnione")}
       </h2>
 

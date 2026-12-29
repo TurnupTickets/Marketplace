@@ -63,6 +63,7 @@
   --color-brand-pink: var(--brand-pink);
   --color-brand-blue: var(--brand-blue);
   --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-featured: "Unbounded", var(--font-display);
   --font-sans: "Rubik", ui-sans-serif, system-ui, sans-serif;
 }
 
