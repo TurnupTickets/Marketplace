@@ -4,6 +4,7 @@ import {
   buildSwitchUrl,
   eventsSegmentFor,
   internalizeEventsPath,
+  languageCode,
   localizeEventsPath,
   parseEventUrl,
   resolveLocale,
@@ -93,6 +94,16 @@ describe("resolveLocale", () => {
 
   it("returns null with no languages", () => {
     expect(resolveLocale({ hostname: "x", pathname: "/", languages: [] })).toBeNull();
+  });
+});
+
+describe("languageCode", () => {
+  it("is the CMS lang_code in capitals", () => {
+    expect(noDomains.map(languageCode)).toEqual(["PL", "EN", "UA"]);
+  });
+
+  it("is empty without a language", () => {
+    expect(languageCode(null)).toBe("");
   });
 });
 

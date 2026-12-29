@@ -63,6 +63,11 @@ export function resolveLocale({
   return languages.find((lang) => lang.is_default) ?? null;
 }
 
+/** Label of the language switcher: the CMS `lang_code` in capitals (`PL`, `UA`). */
+export function languageCode(lang: LanguageResource | null | undefined): string {
+  return lang?.lang_code?.toUpperCase() ?? "";
+}
+
 /**
  * BCP 47 tag for `<html lang>` and `Intl` formatting. The CMS `lang_code`
  * is its own short code, not always ISO 639-1: Ukrainian is `ua`, the
