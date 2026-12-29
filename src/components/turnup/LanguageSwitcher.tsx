@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Globe } from "lucide-react";
-import { FlagIcon } from "./FlagIcon";
 import { languagesQuery } from "@/lib/api/queries";
-import { buildSwitchUrl, resolveLocale } from "@/lib/locale";
+import { buildSwitchUrl, languageCode, resolveLocale } from "@/lib/locale";
 import { getRealUrl } from "@/lib/locale-runtime";
 import type { LanguageResource } from "@/lib/api/types";
 import { t } from "@/lib/i18n";
@@ -35,8 +34,8 @@ export function LanguageSwitcher({ variant = "desktop" }: { variant?: "desktop" 
   const { data: languages } = useQuery(languagesQuery());
   // The root route prefetches languages on the server, but the query cache
   // isn't dehydrated to the client, so the first client render has none —
-  // resolve the active flag only after mount to keep hydration identical
-  // (both render the neutral globe first).
+  // resolve the active language only after mount to keep hydration identical
+  // (both render the globe alone first).
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const active = mounted && languages ? resolveLocale({ ...getRealUrl(), languages }) : null;
@@ -57,26 +56,18 @@ export function LanguageSwitcher({ variant = "desktop" }: { variant?: "desktop" 
         onClick={toggle}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={t("Wybierz język")}
+        aria-label={`${t("Wybierz język")} ${languageCode(active)}`.trim()}
         className={
           variant === "mobile"
             ? "flex shrink-0 items-center gap-1.5 md:hidden"
             : "hidden items-center gap-2 md:flex"
         }
       >
-        <FlagIcon
-          flag={active?.flag ?? ""}
-          className={variant === "mobile" ? "size-6" : "size-7"}
-          fallback={
-            <>
-              <Globe
-                className={variant === "mobile" ? "size-5" : "size-6 text-foreground"}
-                strokeWidth={1.5}
-              />
-              {active?.flag && <span className="text-sm font-semibold">{active.flag}</span>}
-            </>
-          }
-        />
+        <Globe className="size-5 text-white md:size-6" strokeWidth={1.5} />
+        {/* Always rendered: reserves the width, so the header doesn't shift once resolved. */}
+        <span className="min-w-[2.5ch] text-xs font-semibold text-white md:text-sm">
+          {languageCode(active)}
+        </span>
       </button>
 
       {open &&
@@ -118,11 +109,6 @@ export function LanguageSwitcher({ variant = "desktop" }: { variant?: "desktop" 
                         isActive ? "font-bold text-foreground" : "text-muted-foreground"
                       }`}
                     >
-                      <FlagIcon
-                        flag={lang.flag}
-                        className="size-6"
-                        fallback={<span className="text-base leading-none">{lang.flag}</span>}
-                      />
                       {lang.name}
                     </a>
                   </li>
