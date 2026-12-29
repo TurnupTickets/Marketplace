@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Globe } from "lucide-react";
+import { FlagIcon } from "./FlagIcon";
 import { languagesQuery } from "@/lib/api/queries";
 import { buildSwitchUrl, resolveLocale } from "@/lib/locale";
 import { getRealUrl } from "@/lib/locale-runtime";
@@ -63,13 +64,19 @@ export function LanguageSwitcher({ variant = "desktop" }: { variant?: "desktop" 
             : "hidden items-center gap-2 md:flex"
         }
       >
-        <Globe
-          className={variant === "mobile" ? "size-5" : "size-6 text-foreground"}
-          strokeWidth={1.5}
+        <FlagIcon
+          flag={active?.flag ?? ""}
+          className={variant === "mobile" ? "size-6" : "size-7"}
+          fallback={
+            <>
+              <Globe
+                className={variant === "mobile" ? "size-5" : "size-6 text-foreground"}
+                strokeWidth={1.5}
+              />
+              {active?.flag && <span className="text-sm font-semibold">{active.flag}</span>}
+            </>
+          }
         />
-        <span className={variant === "mobile" ? "text-sm font-semibold" : "text-sm font-semibold"}>
-          {active ? active.flag : "🌐"}
-        </span>
       </button>
 
       {open &&
@@ -111,7 +118,11 @@ export function LanguageSwitcher({ variant = "desktop" }: { variant?: "desktop" 
                         isActive ? "font-bold text-foreground" : "text-muted-foreground"
                       }`}
                     >
-                      <span className="text-base leading-none">{lang.flag}</span>
+                      <FlagIcon
+                        flag={lang.flag}
+                        className="size-6"
+                        fallback={<span className="text-base leading-none">{lang.flag}</span>}
+                      />
                       {lang.name}
                     </a>
                   </li>
