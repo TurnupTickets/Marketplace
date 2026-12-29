@@ -40,9 +40,9 @@ PR #14 jest już w `dev` (commit `a0ad49b`). Po obejrzeniu efektu developer wska
 
 #### Automated
 
-- [x] 1.1 Testy `languageCode` przechodzą
-- [x] 1.2 `npx tsc --noEmit`, lint, testy i build przechodzą
-- [x] 1.3 W `src` nie ma `FlagIcon`, `font-featured` ani `Unbounded`
+- [x] 1.1 Testy `languageCode` przechodzą — e253470
+- [x] 1.2 `npx tsc --noEmit`, lint, testy i build przechodzą — e253470
+- [x] 1.3 W `src` nie ma `FlagIcon`, `font-featured` ani `Unbounded` — e253470
 
 #### Manual
 

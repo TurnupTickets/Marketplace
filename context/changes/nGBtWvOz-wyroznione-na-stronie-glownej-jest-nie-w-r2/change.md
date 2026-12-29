@@ -1,7 +1,7 @@
 ---
 change_id: nGBtWvOz-wyroznione-na-stronie-glownej-jest-nie-w-r2
 title: Featured title and language switcher per the card HdL7466j design
-status: implementing
+status: implemented
 created: 2026-12-29
 updated: 2026-12-29
 archived_at: null
