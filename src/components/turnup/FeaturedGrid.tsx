@@ -71,7 +71,7 @@ export function FeaturedGrid({ events }: { events: EventListResource[] }) {
   const slides = toFeaturedSlides(events);
 
   return (
-    <section className="px-4 md:px-6">
+    <section id="featured" className="px-4 md:px-6">
       <h2 className="mb-3 text-center font-display text-xs font-bold uppercase tracking-[0.18em] md:text-sm">
         {t("Wyróżnione")}
       </h2>

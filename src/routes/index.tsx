@@ -3,6 +3,7 @@ import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { FeaturedGrid } from "@/components/turnup/FeaturedGrid";
 import { PromoRow, type UpcomingEvent } from "@/components/turnup/PromoRow";
 import { Reveal } from "@/components/turnup/Reveal";
+import { ScrollTopButton } from "@/components/turnup/ScrollTopButton";
 import { SectionRow } from "@/components/turnup/SectionRow";
 import { SiteFooter } from "@/components/turnup/SiteFooter";
 import { TopBar } from "@/components/turnup/TopBar";
@@ -66,7 +67,7 @@ function Home() {
     <div className="min-h-screen bg-background">
       <TopBar />
 
-      <main className="mx-auto max-w-[1600px] space-y-8 pb-4">
+      <main tabIndex={-1} className="mx-auto max-w-[1600px] space-y-8 pb-4 outline-none">
         <FeaturedGrid events={homepage.featured} />
 
         <Reveal>
@@ -101,6 +102,7 @@ function Home() {
       </main>
 
       <SiteFooter />
+      <ScrollTopButton anchorId="featured" />
     </div>
   );
 }
