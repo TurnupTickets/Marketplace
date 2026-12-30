@@ -111,9 +111,9 @@ A request for a non-existent `/assets/*` file returns `404` with `Cache-Control:
 
 #### Automated
 
-- [x] 1.1 Quality gates pass after `npm ci`
-- [x] 1.2 New Worker tests fail without the fix and pass with it
-- [x] 1.3 Local `wrangler dev` check of missing asset, existing asset and SPA route
+- [x] 1.1 Quality gates pass after `npm ci` — d437a9f
+- [x] 1.2 New Worker tests fail without the fix and pass with it — d437a9f
+- [x] 1.3 Local `wrangler dev` check of missing asset, existing asset and SPA route — d437a9f
 
 #### Manual
 

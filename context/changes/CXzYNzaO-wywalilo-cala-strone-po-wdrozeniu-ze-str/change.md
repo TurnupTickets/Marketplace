@@ -1,7 +1,7 @@
 ---
 change_id: CXzYNzaO-wywalilo-cala-strone-po-wdrozeniu-ze-str
 title: Brakujące pliki assetów zwracają 404, nie zapisany w cache HTML
-status: implementing
+status: implemented
 created: 2026-12-30
 updated: 2026-12-30
 archived_at: null
