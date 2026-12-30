@@ -83,8 +83,8 @@ Podstrony i `PageShell`, pasek postępu przewijania, zmiany w API i w CMS, nowe 
 
 #### Automated
 
-- [x] 1.1 Testy progu przechodzą
-- [x] 1.2 `npx tsc --noEmit`, lint, testy i build przechodzą
+- [x] 1.1 Testy progu przechodzą — bacd820
+- [x] 1.2 `npx tsc --noEmit`, lint, testy i build przechodzą — bacd820
 
 #### Manual
 
